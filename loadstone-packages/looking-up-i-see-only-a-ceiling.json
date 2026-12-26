@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 1,
+  "kind": "game",
+  "id": "looking-up-i-see-only-a-ceiling",
+  "name": "Looking Up I See Only A Ceiling",
+  "detect": {
+    "steam": [
+      {
+        "appId": 1742930,
+        "dirName": "Looking Up I See Only A Ceiling"
+      },
+      {
+        "appId": 2205180,
+        "dirName": "Looking Up I See Only A Ceiling DEMO",
+        "name": "demo"
+      }
+    ],
+    "markers": [
+      "luisoac.exe",
+      "luisoac_demo.exe"
+    ]
+  },
+  "userData": {
+    "windows": "${appData}/luisoac"
+  }
+}

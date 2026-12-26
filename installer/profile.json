@@ -1,0 +1,9 @@
+{
+  "mode": "single-mod",
+  "mod": "looking-up-access",
+  "title": "Looking Up Access Installer",
+  "registries": [
+    "github:shaysters/looking-up-access"
+  ],
+  "lockRegistries": true
+}

@@ -1,0 +1,62 @@
+{
+  "manifestVersion": 1,
+  "id": "looking-up-access",
+  "name": "Looking Up Access",
+  "description": "Screen reader and braille accessibility for Looking Up I See Only A Ceiling by silver978, for the full game, The Relapse, The Recall and the demo. Reads menus, dialogue and messages, names everything you can inspect, use or go to, and describes every picture, so that the whole game can be played without sight.",
+  "authors": [
+    "Shaysters",
+    "Claude"
+  ],
+  "game": "looking-up-i-see-only-a-ceiling",
+  "distributions": {
+    "steam": "supported"
+  },
+  "channels": {
+    "stable": {
+      "source": "release"
+    }
+  },
+  "install": [
+    {
+      "step": "extract-archive",
+      "routes": [
+        {
+          "from": "LookingUpAccess/**",
+          "to": "${gameDir}/LookingUpAccess"
+        },
+        {
+          "from": "override.cfg",
+          "to": "${gameDir}/override.cfg"
+        }
+      ]
+    },
+    {
+      "step": "expect",
+      "checks": [
+        {
+          "fileExists": "${gameDir}/LookingUpAccess/main.gd",
+          "message": "The download didn't contain the mod (no main.gd)."
+        },
+        {
+          "fileExists": "${gameDir}/LookingUpAccess/lookingup_speech.dll",
+          "message": "The download didn't contain the speech bridge (no lookingup_speech.dll)."
+        },
+        {
+          "fileExists": "${gameDir}/LookingUpAccess/prism.dll",
+          "message": "The download didn't contain the speech library (no prism.dll)."
+        },
+        {
+          "fileExists": "${gameDir}/override.cfg",
+          "message": "The download didn't contain the file that loads the mod (no override.cfg)."
+        }
+      ]
+    }
+  ],
+  "packaging": {
+    "artifacts": [
+      {
+        "file": "../dist/LookingUpAccess.zip"
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.9.0
+
+First public version.
+
+- **Reading:** menus, dialogue, checkpoints, warnings and messages are read, and you hear who is speaking.
+- **Rooms:** you hear what a place looks like, then go through everything there with the arrow keys. Each spot has a name and says what it does.
+- **Pictures:** every room, story scene and ending is described.
+- **Coverage:** the main game with its three endings and Explore mode, The Relapse, The Recall and the demo.
+- **The Relapse:** in chases you're placed on the way out by itself. The wall press says "Up" and "Down". The ten hidden calendars and the door code work by ear.
+- **The Recall:** the rooms and the question near the end are described with the same details, so you can answer by ear.
+- **The demo:** Escape pauses and goes back. Without the mod, the demo can only be paused with the mouse.
+- **Settings:** a list inside the game (m), with picture descriptions, double time or no time limit, and how much is said about each spot.
