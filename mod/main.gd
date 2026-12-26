@@ -2,7 +2,7 @@ extends Node
 # Looking Up Access: loaded by override.cfg next to the game. Reads the running
 # game's screens and speaks them; it never changes a game file.
 
-const VERSION = "0.9.0"
+const VERSION = "0.9.1"
 const HELP = "Arrow keys: go through what is here. Enter: use it, or go on in a conversation. Home and End: first and last. l: describe the picture. r: repeat. i: what you carry. g: repeat the last line with highlighted words. t: time left. m: settings of the mod. h: this help. Escape: pause."
 # Text colours are the only sign of who speaks.
 const SPEAKERS = {"#FF0281": "Stranger", "#FF0000": "Creature"}

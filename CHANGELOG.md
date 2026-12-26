@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+- The free demo from itch.io is supported, also on a PC without Steam.
+- The installer accepts copies from outside Steam: choose the game's folder with Browse. Its Launch button starts those copies directly.
+
 ## 0.9.0
 
 First public version.

@@ -11,16 +11,17 @@ You can play the main game, both extra stories (The Relapse and The Recall) and 
 
 ## Requirements
 
-- Looking Up I See Only A Ceiling for Windows, from Steam: <https://store.steampowered.com/app/1742930/>. The demo works too.
+- Looking Up I See Only A Ceiling for Windows. On PC, the full game is sold on Steam: <https://store.steampowered.com/app/1742930/>.
+- Or the free Windows demo, from Steam or from the developer's [itch.io page](https://silver978.itch.io/looking-up-i-see-only-a-ceiling). The itch.io demo works without Steam.
 - A screen reader such as NVDA or JAWS (optional; without one, the mod uses Windows' built-in speech).
 
 ## Installing
 
 1. Close the game if it's running.
 2. Download **LookingUpAccessInstaller.exe** from the [latest release](https://github.com/shaysters/looking-up-access/releases/latest).
-3. Run it. It finds your Steam copy by itself. If you have both the full game and the demo, it lists both; each needs its own install. If it finds nothing, use the Browse button next to the game folder and choose the folder that contains `luisoac.exe`, or `luisoac_demo.exe` for the demo.
+3. Run it. It finds Steam copies by itself. If you have both the full game and the demo, it lists both; each needs its own install. For a copy from somewhere else, such as the itch.io demo, unpack the game first. Then use the Browse button next to the game folder and choose the folder that contains `luisoac.exe`, or `luisoac_demo.exe` for the demo.
 4. Choose **Install**.
-5. Start the game from Steam as usual. You hear "Looking Up Access", its version, and "Press h for help".
+5. Start the game as usual. You hear "Looking Up Access", its version, and "Press h for help".
 
 If the installer won't start and mentions `VCRUNTIME140.dll`, install the [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe) and try again.
 
@@ -36,7 +37,7 @@ If you'd rather not use the installer, download **LookingUpAccess.zip** from the
 C:\Program Files (x86)\Steam\steamapps\common\Looking Up I See Only A Ceiling
 ```
 
-The demo's folder has the same name with ` DEMO` after it. To uninstall a manual install, delete `override.cfg` and the folder `LookingUpAccess` from the game folder.
+The Steam demo's folder has the same name with ` DEMO` after it. For the itch.io demo, use the folder you unpacked it to. To uninstall a manual install, delete `override.cfg` and the folder `LookingUpAccess` from the game folder.
 
 The mod doesn't change any of the game's own files, and uninstalling it leaves your saves alone.
 
@@ -102,7 +103,7 @@ The game's own text is read in the language the game is set to. The mod's own wo
 
 ## Troubleshooting
 
-- **No speech at all:** make sure `override.cfg` and the folder `LookingUpAccess` are in the same folder as `luisoac.exe` (`luisoac_demo.exe` for the demo). Then start the game from Steam.
+- **No speech at all:** make sure `override.cfg` and the folder `LookingUpAccess` are in the same folder as `luisoac.exe` (`luisoac_demo.exe` for the demo). Then start the game again.
 - **The Relapse or The Recall isn't in the menu:** they're separate downloads in Steam, and The Relapse also has to be opened in Explore mode first (see above).
 
 The full game writes a log that helps with problems. If something goes wrong, include it when you report it. Paste this into the Run box (Windows+r) to open its folder:

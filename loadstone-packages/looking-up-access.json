@@ -9,7 +9,9 @@
   ],
   "game": "looking-up-i-see-only-a-ceiling",
   "distributions": {
-    "steam": "supported"
+    "steam": "supported",
+    "itch": "supported",
+    "standalone": "supported"
   },
   "channels": {
     "stable": {
@@ -58,5 +60,36 @@
         "file": "../dist/LookingUpAccess.zip"
       }
     ]
-  }
+  },
+  "launch": [
+    {
+      "step": "open-url",
+      "when": {
+        "distribution": "steam"
+      },
+      "url": "steam://rungameid/${steam.appId}"
+    },
+    {
+      "step": "run",
+      "when": {
+        "not": {
+          "distribution": "steam"
+        },
+        "fileExists": "${gameDir}/luisoac.exe"
+      },
+      "program": "${gameDir}/luisoac.exe",
+      "cwd": "${gameDir}"
+    },
+    {
+      "step": "run",
+      "when": {
+        "not": {
+          "distribution": "steam"
+        },
+        "fileExists": "${gameDir}/luisoac_demo.exe"
+      },
+      "program": "${gameDir}/luisoac_demo.exe",
+      "cwd": "${gameDir}"
+    }
+  ]
 }
