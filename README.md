@@ -5,7 +5,7 @@ Looking Up Access is a mod that makes Looking Up I See Only A Ceiling, the short
 It speaks through NVDA, JAWS and other Windows screen readers, and falls back to Windows' built-in voices if no screen reader is running.
 
 - Join the Discord to chat, get help or report problems: <https://discord.gg/KNDXhztGGK>
-- Support shaysters on Ko-fi: <https://ko-fi.com/shaysters>
+- Support shaysters on Patreon: <https://patreon.com/ShayMods626>
 
 You can play the main game, both extra stories (The Relapse and The Recall) and the demo from start to finish, with every ending, the hidden calendars and Explore mode. The mod is new, and so far it has mostly been tested by Claude in silent runs, so if something goes wrong, please say so on the Discord. It hasn't been tried with a controller.
 
