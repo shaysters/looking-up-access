@@ -2,7 +2,7 @@ extends Node
 # Looking Up Access: loaded by override.cfg next to the game. Reads the running
 # game's screens and speaks them; it never changes a game file.
 
-const VERSION = "0.9.1"
+const VERSION = "0.9.2"
 const HELP = "Arrow keys: go through what is here. Enter: use it, or go on in a conversation. Home and End: first and last. l: describe the picture. r: repeat. i: what you carry. g: repeat the last line with highlighted words. t: time left. m: settings of the mod. h: this help. Escape: pause."
 # Text colours are the only sign of who speaks.
 const SPEAKERS = {"#FF0281": "Stranger", "#FF0000": "Creature"}
@@ -33,12 +33,18 @@ var _settings_index = 0
 var _text_index = -1
 var _timer = null
 var _time_said = 0
+var _time_left = 0.0    # of the countdown, to tell a new one from the same one in the next room
+var _time_mode = 0      # the time setting when the settings were opened
+var _step_mode = 0
+var _held = []          # what was carried when it was last shown
+var _english = null     # the game's English texts: their colours are complete, some translations' are not
 var _timer_id = 0
 var _timer_said = -100000
 var _later = ""
 var _timer_seen = -100000
 var _tags = RegEx.new()
 var _colour = RegEx.new()
+var _words = RegEx.new()
 var _settle = 0.0
 var _busy_until = 0     # when the last text has probably been spoken
 var _usable = null      # names of the spots that can be used
@@ -46,8 +52,9 @@ var _press_up = null    # the wall press of The Relapse
 
 func _ready():
 	pause_mode = Node.PAUSE_MODE_PROCESS
-	_tags.compile("\\[/?[a-z]+[^\\]]*\\]")
+	_tags.compile("\\[color=#[0-9A-Fa-f]{6}\\]?|\\[?/color[\\]\\[]?|\\[/?(wave|shake)[^\\]\\[]*\\]|\\[/?(b|i|u|s|center|right|fill|rainbow|tornado|fade)( [^\\]\\[]*)?\\]|\\[$") # also the broken ones in some translations
 	_colour.compile("\\[color=(#[0-9A-Fa-f]{6})\\]")
+	_words.compile("[^\\s.,;:!?…。、，！？¡¿·・‥()（）\"'~～—–-]")
 	folder = OS.get_executable_path().get_base_dir() + "/LookingUpAccess"
 	speech = load(folder + "/speech.gd").new()
 	settings = load(folder + "/settings.gd").new()
@@ -57,6 +64,8 @@ func _ready():
 	pictures.relapse = load(folder + "/pictures_relapse.gd").new()
 	names.recall = load(folder + "/names_recall.gd").new()
 	pictures.recall = load(folder + "/pictures_recall.gd").new()
+	if ResourceLoader.exists("res://localization/localization.en.translation"):
+		_english = load("res://localization/localization.en.translation")
 	var ok = speech.open(folder)
 	print("Looking Up Access ", VERSION, ", speech: ", speech.backend)
 	var dev = folder + "/dev"
@@ -69,6 +78,9 @@ func _ready():
 	if ok:
 		say("Looking Up Access " + VERSION + ". Press h for help.", false)
 
+func _exit_tree():
+	speech.close()
+
 func say(text, interrupt = true):
 	_last = text
 	var now = OS.get_ticks_msec()
@@ -76,7 +88,7 @@ func say(text, interrupt = true):
 	speech.say(text, interrupt)
 
 func plain(text):
-	return _tags.sub(str(text), "", true).strip_edges()
+	return _tags.sub(str(text), "", true).replace("[", "").replace("]", "").strip_edges()
 
 # ---- finding out what is on screen ----
 
@@ -154,8 +166,13 @@ func _list(scene, room, popup):
 # ---- the loop ----
 
 func _process(dt):
+	if (_settings_open or _popup) and OS.get_ticks_msec() - _timer_seen < 3000:
+		_timer_seen = OS.get_ticks_msec() # a countdown waits meanwhile
+	if _settings_open:
+		return # nothing may talk over the list
 	var scene = _active()
 	if not scene or scene.is_queued_for_deletion():
+		_items = []
 		return
 	var room = _game_room(scene)
 	var popup = _find_popup(scene)
@@ -168,7 +185,11 @@ func _process(dt):
 		_seen = {}
 		_met = {}
 		_carried = []
+		_held = []
 		_speaker = ""
+		_timer = null
+		if scene.name == "MainMenu":
+			_goal = "" # the next story has its own
 		if not room:
 			_open_screen(scene)
 	if room != _room:
@@ -205,6 +226,8 @@ func _forget():
 	_labels = {}
 	_picture = ""
 	_overlays = []
+	_later = ""
+	_step_mode = 0
 
 func _screen_title(scene):
 	var t = names.screen(scene.name, self)
@@ -238,28 +261,42 @@ func _watch_dialogue():
 		return
 	var following = _line != null
 	_line = id
-	var raw = str(line.dialogue)
+	say(_line_text(str(line.dialogue), str(line.get("translation_key"))), following)
+
+func _line_text(raw, key):
 	var text = plain(raw)
+	var marked = _english.get_message(key) if _english else ""
+	if marked == "":
+		marked = raw
 	var who = "You"
-	for m in _colour.search_all(raw):
+	for m in _colour.search_all(marked):
 		var c = m.get_string(1).to_upper()
 		if c == "#F5F12A":
 			_goal = text
-			if raw.trim_prefix("[wave]").to_upper().begins_with("[COLOR=#F5F12A]"):
+			if marked.trim_prefix("[wave]").to_upper().begins_with("[COLOR=#F5F12A]"):
 				who = "" # a message of the game, not speech
-		elif raw.find("[color=") <= 25:
+		elif marked.find("[color=") <= 25:
 			who = SPEAKERS.get(c, names.speaker(c, _room))
-	var key = str(line.get("translation_key"))
 	if who == "You" and _narrated(key) or who != "Stranger" and key.find("game_over") >= 0:
 		who = "" # the storyteller
 		_speaker = "Storyteller"
-	if text == "...":
-		text = "You say nothing." if who == "You" else who + " says nothing."
+	if text != "" and _words.search(text) == null:
+		text = _wordless(text, who)
 	elif settings.value("speakers") == 0 and who != "" and who != _speaker and (who != "You" or _speaker != ""):
 		text = who + ": " + text
 	if who != "":
 		_speaker = who
-	say(text, following)
+	return text
+
+func _wordless(text, who):
+	# lines such as "..." or "!?!", in any language's signs: screen readers pass over them in silence
+	var asks = text.find("?") >= 0 or text.find("？") >= 0
+	var calls = text.find("!") >= 0 or text.find("！") >= 0
+	if who == "":
+		return "Silence."
+	if not asks and not calls:
+		return who + (" say nothing." if who == "You" else " says nothing.")
+	return who + (" are " if who == "You" else " is ") + ("startled and puzzled." if asks and calls else "puzzled." if asks else "startled.")
 
 func _narrated(key):
 	for part in ["game_over", "_be_chapter_", "_ge_chapter_", "_te_chapter_"]:
@@ -338,6 +375,8 @@ func carried_names():
 
 func _watch_carried(room):
 	var now = carried_names()
+	if room.has_node("UI/Items") and room.get_node("UI/Items").visible:
+		_held = now
 	for n in now:
 		if not n in _carried: # cutscenes hide what you carry for a while
 			say("You now have: " + n, false)
@@ -410,12 +449,14 @@ func _watch_time(scene):
 	var mode = settings.value("time")
 	if timer != _timer:
 		_timer = timer
-		if mode == 1 and not (timer.get_instance_id() == _timer_id and timer.time_left <= _time_said):
+		var recent = OS.get_ticks_msec() - _timer_seen
+		var same = timer.get_instance_id() == _timer_id and recent < 3000 and abs(timer.time_left - _time_left) < 0.6
+		if mode == 1 and not same:
 			timer.start(timer.time_left * 2)
 		var left_now = int(ceil(timer.time_left))
-		if timer.get_instance_id() == _timer_id and left_now <= _time_said:
+		if same:
 			pass # still the same count after changing rooms
-		elif OS.get_ticks_msec() - _timer_seen < 15000: # the next room of a chase
+		elif recent < 15000: # the next room of a chase
 			if mode != 2:
 				say(str(left_now) + " seconds.", false)
 		else:
@@ -423,10 +464,12 @@ func _watch_time(scene):
 			_timer_said = OS.get_ticks_msec()
 		_time_said = left_now
 		_timer_id = timer.get_instance_id()
+	_time_left = timer.time_left
 	_timer_seen = OS.get_ticks_msec()
 	if mode == 2:
 		if timer.time_left < timer.wait_time - 1:
 			timer.start(timer.wait_time)
+			_time_left = timer.time_left
 		return
 	var left = int(ceil(timer.time_left))
 	if left < _time_said and (left in [3, 5, 10, 15] or (left > 15 and left % 10 == 0)):
@@ -435,11 +478,12 @@ func _watch_time(scene):
 
 func _watch_press(room):
 	# It moves every second, so only one word each time, and only while its way is chosen.
-	if _file(room) == "Dlc0_C3_48" and settings.value("time") > 0:
+	if _file(room) == "Dlc0_C3_48" and (settings.value("time") > 0 or _step_mode > 0):
 		# the figure comes closer every 3 seconds until the choice is made
 		var steps = room.find_node("TimerNextEnemyStep", true, false)
-		if steps and not steps.is_stopped() and steps.time_left <= steps.wait_time and steps.wait_time < 5:
-			steps.start(6 if settings.value("time") == 1 else 20)
+		if steps and not steps.is_stopped() and (steps.wait_time < 5 or _step_mode != settings.value("time")):
+			_step_mode = settings.value("time")
+			steps.start([3, 6, 20][_step_mode])
 	if _file(room) != "Dlc0_C1_21":
 		return
 	var up = _picture.ends_with("_21_1.png")
@@ -447,7 +491,7 @@ func _watch_press(room):
 		return
 	_press_up = up
 	var timer = room.find_node("TimerCrush", true, false)
-	if timer and settings.value("time") > 0:
+	if timer and not timer.is_stopped() and settings.value("time") > 0:
 		timer.start((3.0 if settings.value("time") == 1 else 6.0) if up else 1.0)
 	if _focus and is_instance_valid(_focus) and _focus.name == "Forward" and not _balloon() and OS.get_ticks_msec() > _busy_until:
 		speech.say("Up" if up else "Down")
@@ -482,8 +526,8 @@ func _watch_focus():
 		say(describe_item(owner), _focus != null or hurried and OS.get_ticks_msec() - _timer_said > 1500)
 	if owner:
 		_focus = owner
-	if _later != "" and (owner or not hurried):
-		if settings.value("pictures") != 2 and OS.get_ticks_msec() - _timer_said > 1500:
+	if _later != "" and (owner or not hurried) and OS.get_ticks_msec() - _timer_said > 1500:
+		if settings.value("pictures") != 2:
 			say(_later, false)
 		_later = ""
 
@@ -502,7 +546,7 @@ func describe_item(b):
 
 # The demo can only be paused with the mouse, so Escape presses its buttons.
 func _escape():
-	if not _scene:
+	if not is_instance_valid(_scene):
 		return false
 	for n in (["BtnResume", "BtnDeleteSavesCancel", "BtnCancel", "BtnCancelExplore"] if _popup else ["BtnReturn", "BtnPause"]):
 		var b = (_popup if _popup else _scene).find_node(n, true, false)
@@ -510,6 +554,14 @@ func _escape():
 			b.emit_signal("pressed")
 			return true
 	return false
+
+func _living():
+	# a room can go between two frames, before the list is made again
+	var found = []
+	for i in _items:
+		if is_instance_valid(i) and not i.is_queued_for_deletion():
+			found.append(i)
+	return found
 
 func _step(step, edge = false):
 	if _items.empty():
@@ -545,12 +597,19 @@ func _adjust(step):
 func _input(event):
 	if not event is InputEventKey or not event.pressed:
 		return
+	_items = _living()
+	if not is_instance_valid(_scene) or not is_instance_valid(_room) or _room.is_queued_for_deletion():
+		_room = null
 	var k = event.scancode if event.scancode else event.physical_scancode
 	if event.control or event.alt or event.meta:
 		return
 	if _settings_open:
-		_settings_key(k)
+		if not event.echo or k in [KEY_UP, KEY_DOWN]:
+			_settings_key(k)
 		_keep(event)
+		return
+	if event.echo and k in [KEY_HOME, KEY_END, KEY_L, KEY_R, KEY_I, KEY_G, KEY_T, KEY_M, KEY_H]:
+		_keep(event) # held down a little long: once is enough
 		return
 	var used = true
 	var talking = _balloon() != null
@@ -563,27 +622,36 @@ func _input(event):
 			else:
 				_step(1 if k in [KEY_DOWN, KEY_RIGHT] else -1)
 		KEY_ESCAPE:
-			if InputMap.has_action("pause") or (not event.echo and not _escape()):
+			if InputMap.has_action("pause"):
+				var b = _scene.find_node("BtnPause", true, false) if is_instance_valid(_scene) and not _popup and not event.echo else null
+				if _room and b is BaseButton and b.disabled:
+					say("The game can't be paused right now. The m key stops it too.")
 				return # the full game does this by itself
-		KEY_HOME:
-			_step(1, true)
-		KEY_END:
-			_step(-1, true)
+			if not event.echo and not _escape():
+				return
+		KEY_HOME, KEY_END:
+			if talking:
+				used = false
+			else:
+				_step(1 if k == KEY_HOME else -1, true)
 		KEY_L:
 			if _room:
 				say(pictures.describe(_picture, _overlays, _room.name) + (" A small calendar page is half hidden here." if _calendar(_room) else ""))
-			elif _scene:
+			elif is_instance_valid(_scene):
 				var art = _scene.get_node_or_null("ParallaxBackground/ParallaxLayer0/Sprite")
 				say(pictures.screen(_scene.name, art.texture.resource_path if art and art.texture else ""))
 		KEY_R:
 			speech.say(_last)
 		KEY_I:
 			var c = carried_names()
-			say("You carry: " + ", ".join(PoolStringArray(c)) if c.size() else "You carry nothing.")
+			if c.empty() and not _held.empty():
+				say("What you carry isn't shown here. Last time it was: " + ", ".join(PoolStringArray(_held)))
+			else:
+				say("You carry: " + ", ".join(PoolStringArray(c)) if c.size() else "You carry nothing.")
 		KEY_G:
 			say(_goal if _goal != "" else "Nothing highlighted yet.")
 		KEY_T:
-			if _timer:
+			if _timer and is_instance_valid(_timer) and not _timer.is_stopped():
 				say("No time limit." if settings.value("time") == 2 else str(int(ceil(_timer.time_left))) + " seconds left.")
 			else:
 				say("No timer is running.")
@@ -600,7 +668,11 @@ func _keep(_event):
 	get_tree().set_input_as_handled()
 
 var _was_paused = false
+var _closing = false
 var _halted = null
+var _was_running = true
+var _talk = null
+var _talk_mode = 0
 
 func _open_settings():
 	# The game polls Escape itself, so it is stopped (timers too) while the list is open.
@@ -609,17 +681,33 @@ func _open_settings():
 	get_tree().paused = true
 	_halted = _scene
 	if is_instance_valid(_halted):
+		_was_running = _halted.is_processing()
 		_halted.set_process(false)
+	_talk = _balloon() # it runs on in a paused game, and Enter would move the conversation on
+	if _talk:
+		_talk_mode = _talk.pause_mode
+		_talk.pause_mode = Node.PAUSE_MODE_STOP
+	_time_mode = settings.value("time")
 	say("Mod settings, game paused. Up and down to choose, left and right to change, Escape to close. " + settings.text(_settings_index))
 
 func _close_settings():
+	if _closing:
+		return
+	_closing = true
 	say("Settings closed.")
 	yield(get_tree(), "idle_frame")
 	yield(get_tree(), "idle_frame")
+	_closing = false
 	_settings_open = false
 	get_tree().paused = _was_paused
 	if is_instance_valid(_halted):
-		_halted.set_process(true)
+		_halted.set_process(_was_running)
+	if is_instance_valid(_talk):
+		_talk.pause_mode = _talk_mode
+	if settings.value("time") == 1 and _time_mode != 1 and _timer and is_instance_valid(_timer) and not _timer.is_stopped():
+		_timer.start(_timer.time_left * 2) # counts for the part that is already running, too
+		_time_left = _timer.time_left
+		_time_said = int(ceil(_time_left))
 
 func _settings_key(k):
 	var n = settings.ITEMS.size()

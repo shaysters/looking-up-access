@@ -1,12 +1,14 @@
-The mod no longer counts on Steam.
+Fixes from a thorough bug hunt.
 
-- The free demo from the developer's [itch.io page](https://silver978.itch.io/looking-up-i-see-only-a-ceiling) is supported, also on a PC without Steam. Unpack it, run the installer, and choose its folder with the Browse button.
-- The installer's Launch button starts copies from outside Steam directly.
-- Nothing changes in the game itself, so if you play on Steam, you don't need to hurry with this update.
+- Closing the game no longer ends in a crash.
+- Lines such as "!!!" or "?!?", which most screen readers pass over in silence, are now put into words. Several lines in languages other than English are read correctly now.
+- Double time counts at once when you choose it in the middle of a timed part, and is no longer left out for the next one.
+- Nothing talks over the mod's settings, and holding a mod key a little too long no longer repeats it.
+- Where the game can't be paused, Escape says so.
 
 **Already have the installer?** You don't need to download it again. Close the game, run the one you have and choose Update. Your saves and settings stay as they are.
 
 New to the mod? Download **LookingUpAccessInstaller.exe** below and run it.
 
 - Join the Discord to chat, get help or report problems: <https://discord.gg/KNDXhztGGK>
-- Support shaysters on Ko-fi: <https://ko-fi.com/shaysters>
+- Support shaysters on Patreon: <https://patreon.com/ShayMods626>

@@ -38,6 +38,12 @@ func say(text, interrupt = true):
 	elif _native:
 		_native.call_native("standard_varcall", "la_say", [text, interrupt])
 
+func close():
+	# without this the game crashes in its last moment, after everything is saved
+	if _native:
+		_native.terminate()
+		_native = null
+
 func quiet():
 	if _native and not muted:
 		_native.call_native("standard_varcall", "la_quiet", [])

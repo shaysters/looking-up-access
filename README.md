@@ -85,7 +85,7 @@ The demo is very short: it goes from waking up to the kitchen. In the kitchen, w
 | t | Time left, when a timer is running. |
 | m | Open or close the mod's settings. |
 | h | Hear the list of keys. |
-| Escape | Pause. |
+| Escape | Pause. The game can't be paused in chases and dialogue, but m stops it there too. |
 
 ## Settings
 
