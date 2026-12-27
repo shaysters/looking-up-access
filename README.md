@@ -7,7 +7,7 @@ It speaks through NVDA, JAWS and other Windows screen readers, and falls back to
 - Join the Discord to chat, get help or report problems: <https://discord.gg/KNDXhztGGK>
 - Support shaysters on Patreon: <https://patreon.com/ShayMods626>
 
-You can play the main game, both extra stories (The Relapse and The Recall) and the demo from start to finish, with every ending, the hidden calendars and Explore mode. The mod is new, and so far it has mostly been tested by Claude in silent runs, so if something goes wrong, please say so on the Discord. It hasn't been tried with a controller.
+You can play the main game, both extra stories (The Relapse and The Recall) and the demo from start to finish, with every ending, the hidden calendars and Explore mode. The mod is new, and so far it has mostly been tested by Claude in silent runs, so if something goes wrong, please say so on the Discord. Controllers were only tested with simulated button presses, not by hand.
 
 ## Requirements
 
@@ -85,7 +85,27 @@ The demo is very short: it goes from waking up to the kitchen. In the kitchen, w
 | t | Time left, when a timer is running. |
 | m | Open or close the mod's settings. |
 | h | Hear the list of keys. |
-| Escape | Pause. The game can't be paused in chases and dialogue, but m stops it there too. |
+| Escape | Pause, or go back in the menus. The game can't be paused in chases and dialogue, but m stops it there too. |
+
+### Controller
+
+The names are those of Xbox and PlayStation controllers.
+
+| Button | What it does |
+|---|---|
+| Control pad or left stick | Go through the spots, or the menu. |
+| A or cross | Use the spot, or go on in dialogue. |
+| Y or triangle | Describe the picture. |
+| L1 | Repeat. |
+| R1 | Repeat the last line with highlighted words. |
+| L2 | What you carry. |
+| R2 | Time left, when a timer is running. |
+| Select, View or Create | Open or close the mod's settings. In the settings, A also changes a setting. |
+| Start or Options | Pause. |
+| B or circle | Go back in the menus and the settings. |
+| Press the right stick | Hear the list of buttons. |
+
+X and moving the right stick control the game's own cursor. You never need them.
 
 ## Settings
 
@@ -103,7 +123,7 @@ The game's own text is read in the language the game is set to. The mod's own wo
 
 ## Troubleshooting
 
-- **No speech at all:** make sure `override.cfg` and the folder `LookingUpAccess` are in the same folder as `luisoac.exe` (`luisoac_demo.exe` for the demo). Then start the game again.
+- **No speech at all:** make sure `override.cfg` and the folder `LookingUpAccess` are in the same folder as `luisoac.exe` (`luisoac_demo.exe` for the demo). Then start the game again. If you start the game with your own shortcut, script or another launcher, it must use the game's folder as its start folder ("Start in"). Otherwise the game runs without the mod. Steam, the installer and opening the game's file itself do this correctly.
 - **The Relapse or The Recall isn't in the menu:** they're separate downloads in Steam, and The Relapse also has to be opened in Explore mode first (see above).
 
 The full game writes a log that helps with problems. If something goes wrong, include it when you report it. Paste this into the Run box (Windows+r) to open its folder:

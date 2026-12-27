@@ -1,10 +1,8 @@
-Fixes from a thorough bug hunt.
+Better controller support and a few fixes.
 
-- Closing the game no longer ends in a crash.
-- Lines such as "!!!" or "?!?", which most screen readers pass over in silence, are now put into words. Several lines in languages other than English are read correctly now.
-- Double time counts at once when you choose it in the middle of a timed part, and is no longer left out for the next one.
-- Nothing talks over the mod's settings, and holding a mod key a little too long no longer repeats it.
-- Where the game can't be paused, Escape says so.
+- **You can play with only a controller.** It goes through the same list as the arrow keys, and has buttons to describe, repeat, hear the time and open the settings. Press the right stick to hear them all. So far this was only tested with simulated presses, so please say on the Discord how it works with yours.
+- Escape (Start on a controller) goes back from every menu and message in the full game.
+- The countdown and the "Up" and "Down" of the wall press stay quiet while another window is in front.
 
 **Already have the installer?** You don't need to download it again. Close the game, run the one you have and choose Update. Your saves and settings stay as they are.
 

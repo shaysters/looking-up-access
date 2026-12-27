@@ -2,8 +2,9 @@ extends Node
 # Looking Up Access: loaded by override.cfg next to the game. Reads the running
 # game's screens and speaks them; it never changes a game file.
 
-const VERSION = "0.9.2"
-const HELP = "Arrow keys: go through what is here. Enter: use it, or go on in a conversation. Home and End: first and last. l: describe the picture. r: repeat. i: what you carry. g: repeat the last line with highlighted words. t: time left. m: settings of the mod. h: this help. Escape: pause."
+const VERSION = "0.9.3"
+const HELP = "Arrow keys: go through what is here. Enter: use it, or go on in a conversation. Home and End: first and last. l: describe the picture. r: repeat. i: what you carry. g: repeat the last line with highlighted words. t: time left. m: settings of the mod. h: this help. Escape: pause, or go back in the menus."
+const PAD_HELP = "Controller. Control pad or left stick: go through what is here. A or cross: use it, or go on in a conversation. Y or triangle: describe the picture. L1: repeat. R1: repeat the last line with highlighted words. L2: what you carry. R2: time left. Select, on some controllers called View or Create: settings of the mod. Start: pause. B or circle: go back in the menus. Press the right stick: this help."
 # Text colours are the only sign of who speaks.
 const SPEAKERS = {"#FF0281": "Stranger", "#FF0000": "Creature"}
 
@@ -49,6 +50,9 @@ var _settle = 0.0
 var _busy_until = 0     # when the last text has probably been spoken
 var _usable = null      # names of the spots that can be used
 var _press_up = null    # the wall press of The Relapse
+var _stick = [0, 0]     # where the controller's left stick points
+var _by_pad = false     # the last press came from a controller
+var _away = false       # another window is in front
 
 func _ready():
 	pause_mode = Node.PAUSE_MODE_PROCESS
@@ -76,7 +80,13 @@ func _ready():
 		d.mod = self
 		add_child(d)
 	if ok:
-		say("Looking Up Access " + VERSION + ". Press h for help.", false)
+		say("Looking Up Access " + VERSION + ". Press h" + (" or the right stick" if Input.get_connected_joypads().size() else "") + " for help.", false)
+
+func _notification(what):
+	if what == NOTIFICATION_WM_FOCUS_OUT:
+		_away = true
+	elif what == NOTIFICATION_WM_FOCUS_IN:
+		_away = false
 
 func _exit_tree():
 	speech.close()
@@ -124,7 +134,10 @@ func _find_popup(scene):
 			found = c
 	return found
 
+# In the released game, calling a function on something missing closes the game without a word.
 func _buttons(node, into):
+	if not node:
+		return
 	for c in node.get_children():
 		if c is CanvasItem and not c.visible:
 			continue
@@ -133,6 +146,8 @@ func _buttons(node, into):
 		_buttons(c, into)
 
 func _texts(node, into):
+	if not node:
+		return
 	for c in node.get_children():
 		if c is CanvasItem and not c.visible:
 			continue
@@ -429,7 +444,7 @@ func _offer_calendar(room):
 
 func _take_calendar():
 	var c = _calendar(_room) if is_instance_valid(_room) else null
-	if c and not _balloon():
+	if c and c.has_node("CalendarArea") and not _balloon():
 		var click = InputEventMouseButton.new()
 		click.button_index = BUTTON_LEFT
 		click.pressed = false # the page reacts to letting go of the button
@@ -472,7 +487,7 @@ func _watch_time(scene):
 			_time_left = timer.time_left
 		return
 	var left = int(ceil(timer.time_left))
-	if left < _time_said and (left in [3, 5, 10, 15] or (left > 15 and left % 10 == 0)):
+	if not _away and left < _time_said and (left in [3, 5, 10, 15] or (left > 15 and left % 10 == 0)):
 		say(str(left), false)
 	_time_said = left
 
@@ -493,7 +508,7 @@ func _watch_press(room):
 	var timer = room.find_node("TimerCrush", true, false)
 	if timer and not timer.is_stopped() and settings.value("time") > 0:
 		timer.start((3.0 if settings.value("time") == 1 else 6.0) if up else 1.0)
-	if _focus and is_instance_valid(_focus) and _focus.name == "Forward" and not _balloon() and OS.get_ticks_msec() > _busy_until:
+	if _focus and is_instance_valid(_focus) and _focus.name == "Forward" and not _balloon() and not _away and OS.get_ticks_msec() > _busy_until:
 		speech.say("Up" if up else "Down")
 
 # ---- moving through the list ----
@@ -544,16 +559,43 @@ func describe_item(b):
 		parts.append(str(_items.find(b) + 1) + " of " + str(_items.size()))
 	return ", ".join(PoolStringArray(parts))
 
-# The demo can only be paused with the mouse, so Escape presses its buttons.
+# The demo can only be paused with the mouse, and no menu goes back with Escape, so Escape presses their buttons.
 func _escape():
 	if not is_instance_valid(_scene):
 		return false
-	for n in (["BtnResume", "BtnDeleteSavesCancel", "BtnCancel", "BtnCancelExplore"] if _popup else ["BtnReturn", "BtnPause"]):
-		var b = (_popup if _popup else _scene).find_node(n, true, false)
-		if b is BaseButton and b.is_visible_in_tree() and not b.disabled:
-			b.emit_signal("pressed")
-			return true
-	return false
+	var b = null
+	if _popup:
+		if not is_instance_valid(_popup) or not _popup.is_visible_in_tree():
+			return false
+		var all = []
+		_buttons(_popup, all)
+		for c in all:
+			if c.name == "BtnResume" or c.name.find("Cancel") >= 0 or c.name.ends_with("Back"):
+				b = c
+		if not b and all.size() == 1:
+			b = all[0] # a message with only an OK
+	else:
+		for n in ["BtnReturn", "BtnPause"]:
+			var c = _scene.find_node(n, true, false)
+			if not b and c is BaseButton and c.is_visible_in_tree():
+				b = c
+	if not b or b.disabled:
+		return false
+	b.emit_signal("pressed")
+	return true
+
+func _resume():
+	# the game asks for Escape itself, and would pause again in the same moment
+	yield(get_tree(), "idle_frame")
+	yield(get_tree(), "idle_frame")
+	_escape()
+
+func _playing():
+	# also between two rooms, unlike _room
+	return is_instance_valid(_scene) and _scene.has_node("GameSceneHolder")
+
+func _no_pause():
+	say("The game can't be paused right now. " + ("Select" if _by_pad else "The m key") + " stops it too.")
 
 func _living():
 	# a room can go between two frames, before the list is made again
@@ -590,13 +632,63 @@ func _adjust(step):
 			if other:
 				other.emit_signal("pressed")
 				yield(get_tree(), "idle_frame")
-				say(names.volume_text(b))
+				if is_instance_valid(b) and b.is_inside_tree(): # Options may be closed by now
+					say(names.volume_text(b))
 				return true
 	return false
 
-func _input(event):
-	if not event is InputEventKey or not event.pressed:
+# The controller goes through the same list as the arrow keys. The game's own way,
+# towards whatever lies nearest in the picture, can miss spots.
+# The game itself uses A, X, Start and the right stick (which moves its cursor).
+const PAD = {12: KEY_UP, 13: KEY_DOWN, 14: KEY_LEFT, 15: KEY_RIGHT, 11: KEY_ESCAPE,
+	3: KEY_L, 4: KEY_R, 5: KEY_G, 6: KEY_I, 7: KEY_T, 10: KEY_M, 9: KEY_H}
+const PAD_SETTINGS = {0: KEY_ENTER, 1: KEY_ESCAPE}
+
+func _pad_key(event):
+	# the key a controller button or the left stick stands for; 0 for none
+	if event is InputEventJoypadButton:
+		if not event.pressed:
+			return 0
+		if _settings_open and PAD_SETTINGS.has(event.button_index):
+			return PAD_SETTINGS[event.button_index]
+		return PAD.get(event.button_index, 0)
+	if event.axis > 1:
+		return 0
+	var was = _stick[event.axis]
+	if abs(event.axis_value) > 0.6 and _stick[1 - event.axis] == 0: # pushed at an angle: one step, not two
+		_stick[event.axis] = int(sign(event.axis_value))
+	elif abs(event.axis_value) < 0.35:
+		_stick[event.axis] = 0
+	var now = _stick[event.axis]
+	if now == was or now == 0:
+		return 0
+	return [KEY_LEFT, KEY_RIGHT][int(now > 0)] if event.axis == 0 else [KEY_UP, KEY_DOWN][int(now > 0)]
+
+func _pad(event):
+	if event is InputEventJoypadButton and event.pressed and event.button_index == 1 and not _settings_open:
+		if is_instance_valid(_popup) or not _playing():
+			_escape() # B goes back; in a room it does nothing
 		return
+	var k = _pad_key(event)
+	if k:
+		_by_pad = true
+		var e = InputEventKey.new()
+		e.scancode = k
+		e.pressed = true
+		_key(e)
+	if _settings_open or event is InputEventJoypadMotion and event.axis < 2 and not _balloon():
+		_keep(event) # the stick must not move the game's own way as well
+
+func _input(event):
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		_pad(event)
+	elif _settings_open and event is InputEventMouse:
+		_keep(event) # a click must not reach the stopped game behind the list
+	elif event is InputEventKey and event.pressed:
+		_by_pad = false
+		_key(event)
+
+func _key(event):
 	_items = _living()
 	if not is_instance_valid(_scene) or not is_instance_valid(_room) or _room.is_queued_for_deletion():
 		_room = null
@@ -604,7 +696,7 @@ func _input(event):
 	if event.control or event.alt or event.meta:
 		return
 	if _settings_open:
-		if not event.echo or k in [KEY_UP, KEY_DOWN]:
+		if not _closing and (not event.echo or k in [KEY_UP, KEY_DOWN]):
 			_settings_key(k)
 		_keep(event)
 		return
@@ -622,13 +714,19 @@ func _input(event):
 			else:
 				_step(1 if k in [KEY_DOWN, KEY_RIGHT] else -1)
 		KEY_ESCAPE:
-			if InputMap.has_action("pause"):
+			if InputMap.has_action("pause") and _playing(): # in the menus the game itself does nothing with it
 				var b = _scene.find_node("BtnPause", true, false) if is_instance_valid(_scene) and not _popup and not event.echo else null
-				if _room and b is BaseButton and b.disabled:
-					say("The game can't be paused right now. The m key stops it too.")
+				if _room and b is BaseButton and b.disabled and not is_instance_valid(_popup):
+					_no_pause()
+				elif is_instance_valid(_popup) and _popup.is_visible_in_tree() and not event.echo:
+					_resume()
 				return # the full game does this by itself
-			if not event.echo and not _escape():
+			if event.echo:
 				return
+			if not _escape():
+				if not _playing() or _popup:
+					return
+				_no_pause()
 		KEY_HOME, KEY_END:
 			if talking:
 				used = false
@@ -658,7 +756,7 @@ func _input(event):
 		KEY_M:
 			_open_settings()
 		KEY_H:
-			say(HELP)
+			say(PAD_HELP if _by_pad else HELP)
 		_:
 			used = false
 	if used:
@@ -688,11 +786,9 @@ func _open_settings():
 		_talk_mode = _talk.pause_mode
 		_talk.pause_mode = Node.PAUSE_MODE_STOP
 	_time_mode = settings.value("time")
-	say("Mod settings, game paused. Up and down to choose, left and right to change, Escape to close. " + settings.text(_settings_index))
+	say("Mod settings, game paused. Up and down to choose, left and right to change, " + ("B or circle" if _by_pad else "Escape") + " to close. " + settings.text(_settings_index))
 
 func _close_settings():
-	if _closing:
-		return
 	_closing = true
 	say("Settings closed.")
 	yield(get_tree(), "idle_frame")
