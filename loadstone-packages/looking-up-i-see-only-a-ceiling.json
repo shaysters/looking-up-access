@@ -15,6 +15,10 @@
         "name": "demo"
       }
     ],
+    "standalone": {
+      "searchDownloads": true,
+      "searchStores": true
+    },
     "markers": [
       "luisoac.exe",
       "luisoac_demo.exe"

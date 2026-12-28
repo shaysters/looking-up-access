@@ -1,5 +1,9 @@
 # Changelog
 
+## Installer update, 2026-12-28
+
+- The installer now finds the game by itself from any store: Steam, the itch app, Epic, GOG, the Xbox app and others, and copies unpacked in Downloads, Desktop, Documents or a folder called Games. If you already have the installer, it offers to update itself the next time you run it. The mod itself hasn't changed.
+
 ## 0.9.3
 
 - **Controller:** the control pad and the left stick go through the same list as the arrow keys, so every spot can be reached. In the mod's settings they no longer move the menu behind the list: they choose and change settings, A changes one and B closes the list.

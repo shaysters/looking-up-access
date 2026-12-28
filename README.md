@@ -19,7 +19,7 @@ You can play the main game, both extra stories (The Relapse and The Recall) and 
 
 1. Close the game if it's running.
 2. Download **LookingUpAccessInstaller.exe** from the [latest release](https://github.com/shaysters/looking-up-access/releases/latest).
-3. Run it. It finds Steam copies by itself. If you have both the full game and the demo, it lists both; each needs its own install. For a copy from somewhere else, such as the itch.io demo, unpack the game first. Then use the Browse button next to the game folder and choose the folder that contains `luisoac.exe`, or `luisoac_demo.exe` for the demo.
+3. Run it. It finds the game by itself, from Steam, the itch app, Epic, GOG, the Xbox app or another store, and also if you unpacked it in your Downloads, Desktop or Documents folder or in a folder called Games. If you have both the full game and the demo, it lists both; each needs its own install. If you have a zip, such as the itch.io demo, unpack it first. If the installer doesn't find your copy, use the Browse button next to the game folder and choose the folder that contains `luisoac.exe`, or `luisoac_demo.exe` for the demo.
 4. Choose **Install**.
 5. Start the game as usual. You hear "Looking Up Access", its version, and "Press h for help".
 
