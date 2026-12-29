@@ -109,7 +109,11 @@ X and moving the right stick control the game's own cursor. You never need them.
 
 ## Settings
 
-Press m. Up and Down choose a setting, Left and Right change it, Escape closes the list. The game is paused meanwhile.
+Press m to open the settings. The game is paused meanwhile.
+
+- Up and Down: choose a setting.
+- Left and Right: change it.
+- Escape: close the list.
 
 - **Picture descriptions:** in full the first time, then short; always in full; or only with the l key.
 - **Time limits:** normal, double time, or no time limit. It also slows the wall press in The Relapse. The big choice near the end of The Relapse always moves on after a while, because waiting there leads to one of the endings.
