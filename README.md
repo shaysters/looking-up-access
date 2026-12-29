@@ -144,6 +144,8 @@ The installer is built with [Loadstone](https://github.com/bradjrenshaw/loadston
 
 Looking Up I See Only A Ceiling is made by silver978, saineko08 and Moriko, and published by IndieArk. This mod isn't affiliated with or endorsed by them, and contains none of the game's files.
 
+The mod is under the [MIT license](https://github.com/shaysters/looking-up-access/blob/main/LICENSE): you may use, change and share it, as long as the copyright notice and the license stay with it. Parts made by other people, such as Prism, keep their own licenses.
+
 ## For developers
 
 How the mod works and how to build it is in [DEVELOPING.md](https://github.com/shaysters/looking-up-access/blob/main/DEVELOPING.md).
